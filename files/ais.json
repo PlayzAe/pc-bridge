@@ -1,0 +1,78 @@
+{
+  "claude": {
+    "name": "Claude",
+    "sign_in": "key",
+    "free": "Free plan: one custom connector.",
+    "link": "https://claude.ai/customize/connectors",
+    "steps": [
+      "Click Add, then Add custom connector.",
+      "Paste the address, name it My PC and click Continue.",
+      "Sign-in method: API key. Send as: Authorization: Bearer. Paste the key.",
+      "Click Add, then start a new chat."
+    ]
+  },
+  "mistral": {
+    "name": "Mistral (Le Chat / Vibe)",
+    "sign_in": "key",
+    "free": "Reported to work on the Free plan. Not tested with this bridge.",
+    "link": "https://chat.mistral.ai/",
+    "steps": [
+      "Open Connectors, add one and choose Custom MCP Connector.",
+      "Paste the address.",
+      "If it asks how to sign in, choose the bearer or API token option and paste the key."
+    ]
+  },
+  "perplexity": {
+    "name": "Perplexity",
+    "sign_in": "key",
+    "free": "Reported to need Pro or Max. Not tested with this bridge.",
+    "link": "https://www.perplexity.ai/",
+    "steps": [
+      "Open Plugins, Add custom, Add MCP connector, Remote.",
+      "Paste the address.",
+      "Advanced, Authentication: API Key. Paste the key."
+    ]
+  },
+  "grok": {
+    "name": "Grok",
+    "sign_in": "address",
+    "free": "Connectors are open to all Grok users. Not tested with this bridge.",
+    "link": "https://grok.com/connectors",
+    "steps": [
+      "Click New Connector, then Custom.",
+      "Paste the address. The key is already inside it, so treat the whole address as a password.",
+      "If it asks how to sign in, choose none."
+    ]
+  },
+  "chatgpt": {
+    "name": "ChatGPT connector",
+    "sign_in": "address",
+    "free": "OpenAI documents this for Business, Enterprise and Edu. On Free, use the browser extension. Not tested with this bridge.",
+    "link": "https://chatgpt.com/",
+    "steps": [
+      "On the web, open Plugins, click plus, then Add custom MCP server.",
+      "Paste the address. The key is already inside it, so treat the whole address as a password.",
+      "Authentication: none."
+    ]
+  },
+  "gemini": {
+    "name": "Gemini connector",
+    "sign_in": "address",
+    "free": "Personal Google accounts, but not every account has it yet. Not tested with this bridge.",
+    "link": "https://gemini.google.com/",
+    "steps": [
+      "On the web, open Settings, Connected Apps, Custom apps.",
+      "Paste the address. The key is already inside it, so treat the whole address as a password."
+    ]
+  },
+  "other": {
+    "name": "Another AI",
+    "sign_in": "key",
+    "free": "Anything that can add a remote MCP server.",
+    "link": "",
+    "steps": [
+      "Add a remote MCP server (Streamable HTTP) with this address.",
+      "Send the key as the header Authorization: Bearer."
+    ]
+  }
+}

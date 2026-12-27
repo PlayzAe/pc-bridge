@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; }
+    @font-face { font-family: "Hanken Grotesk"; src: url(fonts/hanken-grotesk.woff2) format("woff2"); font-weight: 100 900; }
+    :root { --bg: #f5f6f8; --panel: #fff; --ink: #14161c; --quiet: #575d68; --line: #dde0e6; --good: #16704a; --bad: #b42318; color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0e1014; --panel: #181b21; --ink: #f1f2f5; --quiet: #a2a8b4; --line: #2b303a; --good: #6fd0a2; --bad: #ff8f85; } }
+    * { box-sizing: border-box; }
+    body { width: 384px; margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.45 "Hanken Grotesk", "Segoe UI", sans-serif; }
+    h1 { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 19px/1 Anybody, sans-serif; font-stretch: 112%; letter-spacing: -0.03em; }
+    h1 svg { width: 27px; height: 27px; } h1 .cur { fill: var(--bg); animation: cur 2.8s ease-in-out infinite; }
+    #ver { margin-left: auto; font: 500 12px "Hanken Grotesk", sans-serif; letter-spacing: 0; color: var(--quiet); }
+    #state { display: flex; align-items: center; gap: 12px; margin: 16px 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+    #dot { position: relative; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--bad); }
+    #dot.on { background: var(--good); } #dot.on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.8s ease-out infinite; }
+    #state b, #state span { display: block; } #state span { color: var(--quiet); font-size: 13px; }
+    #reconnect { margin-left: auto; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: none; color: inherit; font: 600 13px "Hanken Grotesk", sans-serif; cursor: pointer; } #reconnect:hover { border-color: var(--ink); }
+    h2 { margin: 0 0 10px; font: 700 14px/1.2 Anybody, sans-serif; font-stretch: 112%; letter-spacing: -0.02em; }
+    ul { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; }
+    li { animation: in 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+    li button { display: grid; justify-items: center; align-content: start; gap: 6px; width: 100%; height: 100%; padding: 10px 2px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: inherit; font: 600 11.5px/1.15 "Hanken Grotesk", sans-serif; cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1), border-color 0.15s; }
+    li button:hover { transform: translateY(-3px); border-color: var(--ink); }
+    li .logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; font-size: 23px; transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1); } li button:hover .logo { transform: rotate(-7deg) scale(1.12); }
+    .logo.dark { background: #111; } .logo svg, .logo img { width: 1em; height: 1em; border-radius: 4px; }
+    small { font-size: 10.5px; font-weight: 500; color: var(--quiet); } small.bypass { color: var(--bad); }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    footer { margin-top: 15px; color: var(--quiet); font-size: 12px; } footer a { color: var(--ink); font-weight: 600; }
+    @keyframes in { from { opacity: 0; transform: translateY(12px) scale(0.92); } }
+    @keyframes ping { to { opacity: 0; transform: scale(2.6); } }
+    @keyframes cur { 0%, 100% { transform: none; } 35% { transform: translate(9px, 3px); } 70% { transform: translate(-6px, -4px); } }
+  </style>
+</head>
+<body>
+  <h1><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="7" width="58" height="40" rx="8" fill="currentColor"/><path d="M22 57h20M32 47v10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path class="cur" d="M25 16l0 18.5 5.3-4.8 4.2 8 3.8-2-4.2-7.700 7.200-.7z"/></svg>PC Bridge <span id="ver"></span></h1>
+  <div id="state" role="status"><i id="dot"></i><div><b id="title">Looking for the bridge</b><span id="tools"></span></div><button id="reconnect">Try again</button></div>
+  <h2>Open an AI</h2>
+  <ul id="sites"></ul>
+  <footer>Made by <a href="https://github.com/PlayzAe" target="_blank" rel="noopener">PlayzAe</a>. Based on <a href="https://github.com/sebattfg/ZeroScript-Free" target="_blank" rel="noopener">ZeroScript</a> by sebattfg, GPL-3.0.</footer>
+  <script src="core/sites.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

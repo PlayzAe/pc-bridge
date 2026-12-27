@@ -83,9 +83,32 @@ echo  An AI you connect can see your screen, click, type, and read and save file
 echo  asks you on this PC before it deletes something or runs an unfamiliar command.
 echo  You can make it stricter for each AI in the dashboard.
 echo.
+rem install.bat /y skips this question, for scripted installs.
+if /i "%~1"=="/y" goto :yes
 "%SYS%\choice.exe" /c YN /n /m "Install? Press Y for yes or N for no: "
 if errorlevel 2 goto :end
+:yes
 echo.
+set "BOOT=N"
+set "PHONE=N"
+if defined PCBRIDGE_TEST goto :asked
+if /i "%~1"=="/y" goto :asked
+echo  Two quick questions, then it installs by itself.
+echo.
+echo  1. Start PC Bridge every time Windows starts? Then the dashboard and the
+echo     browser bar just work after a restart. You can change this later in
+echo     the dashboard's Settings.
+"%SYS%\choice.exe" /c YN /n /m "   Press Y for yes or N for no: "
+if not errorlevel 2 set "BOOT=Y"
+echo.
+echo  2. Use it from your phone too (Claude, Mistral or Grok apps)? That needs a
+echo     free Tailscale account and one Windows permission box for Tailscale's
+echo     own installer. Most people only use AI websites on this PC: press N.
+echo     You can do this later from the dashboard's Setup page.
+"%SYS%\choice.exe" /c YN /n /m "   Press Y for yes or N for no: "
+if not errorlevel 2 set "PHONE=Y"
+echo.
+:asked
 
 rem ---- Stop a bridge that is already running, so its files can be replaced. ----
 if exist "%ROOT%\config\bridge.json" if exist "%ROOT%\stop.bat" call "%ROOT%\stop.bat" quiet
@@ -134,6 +157,9 @@ if not exist "%MCP_PY%" goto :fail_mcp
 if errorlevel 1 goto :fail_mcp
 
 echo       Any "not on your PATH" warnings above are normal. PC Bridge runs its own Python by its full path.
+rem The download cache is only needed while installing. It is about 290 MB.
+"%UV_EXE%" cache clean >nul 2>nul
+del "%ROOT%\downloads\uv.zip" 2>nul
 echo [5/5] Gateway, dashboard and extension
 copy /y "%~dp0files\*" "%ROOT%\" >nul || goto :fail_folder
 copy /y "%~dp0skills\pc-guardrails\SKILL.md" "%ROOT%\guardrails.md" >nul || goto :fail_folder
@@ -151,12 +177,23 @@ rem Keeps the web address if phone access was set up before.
 "%PS%" -NoProfile -Command "$f = Join-Path $env:ROOT 'config\bridge.json'; $c = @{ port = [int]$env:PORT; url = 'http://127.0.0.1:' + $env:PORT + '/mcp'; funnel = $false; excludeTools = $env:EXCLUDE_TOOLS }; if (Test-Path $f) { $old = Get-Content -Raw $f | ConvertFrom-Json; if ($old.funnel) { $c.url = $old.url; $c.funnel = $true } }; $c | ConvertTo-Json | Set-Content -Encoding ascii -LiteralPath $f"
 if errorlevel 1 goto :fail_folder
 
+if /i not "%BOOT%"=="Y" goto :boot_done
+"%PS%" -NoProfile -Command "$f = Join-Path ([Environment]::GetFolderPath('Startup')) 'Claude PC bridge.cmd'; $ps = $env:SystemRoot + '\System32\WindowsPowerShell\v1.0\powershell.exe'; $s = (Join-Path $env:ROOT 'bridge-tray.ps1').Replace('%%', '%%%%'); [IO.File]::WriteAllText($f, '@chcp 65001 >nul' + [char]13 + [char]10 + '@start \"\" /min \"' + $ps + '\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File \"' + $s + '\"' + [char]13 + [char]10)"
+echo       PC Bridge will start with Windows.
+:boot_done
 echo.
 echo ==========================================================================
 echo  Installed. The dashboard opens in your browser and takes you through the
 echo  rest. This window then closes by itself.
+echo.
+echo  Next time, start it with the "PC Bridge" icon on your Desktop, or turn on
+echo  "Start with Windows" in the dashboard's Settings.
 echo ==========================================================================
 call "%ROOT%\start.bat"
+if /i not "%PHONE%"=="Y" goto :end
+echo.
+echo  Now phone access. Follow the steps in the window that opens.
+start "PC Bridge - phone access" /d "%ROOT%" cmd.exe /c phone-access.bat
 goto :end
 
 :find_uv

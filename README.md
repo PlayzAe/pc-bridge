@@ -71,35 +71,86 @@ I'm not a company. I'm one guy who googles how to center a div and then writes a
 
 ---
 
-### Install (5 minutes, I swear on my GitHub streak)
+### Install (one file, I swear on my GitHub streak)
+
+> **The short version:** download the ZIP, extract it, double-click `install.bat`, press **Y**. It downloads everything it needs by itself, starts the bridge and opens the dashboard. The only thing you do by hand is add the browser extension, and there are pictures for that too.
+>
+> You do **not** need Node, npm, Python, winget, Git or admin rights. If you already have them, cool, it ignores them.
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**1. Download it**
+**1. Download and extract**
 
-**Code** → **Download ZIP** on this page. Right-click → **Extract All**. Don't run it from inside the ZIP. It won't work and you'll blame me. You'll be right, but still.
+On this page: **Code** → **Download ZIP**. Then right-click the ZIP → **Extract All** → **Extract**.
 
-**2. Run install.bat**
+Don't double-click `install.bat` inside the ZIP. Windows shows you the files but they aren't really there yet, so the installer stops and tells you to extract first. I wrote that error message after doing it myself. Twice.
 
-Double-click it. Not as admin. Windows will cry "protected your PC" because I can't afford a code signing certificate: **More info** → **Run anyway**. Read the .bat in Notepad first if you don't trust me. Smart. Neither do I. Press **Y**.
+**Pro move:** right-click the ZIP → **Properties** → tick **Unblock** → **OK** before you extract. Then the blue warning in step 2 never shows up.
 
 </td>
 <td width="50%" valign="top">
 
-<img src="docs/screenshots/install.png" alt="The installer asking Install? Press Y" />
+**2. Double-click `install.bat`**
 
-It grabs its own Python. You need nothing installed. Not Python, not Node, not your dignity.
+Not "Run as administrator". Just double-click.
+
+If Windows says **"Windows protected your PC"**, that's because I can't afford a code signing certificate. Click **More info** → **Run anyway**. Paranoid? Good. Open the .bat in Notepad and read it first. It's plain text with comments.
+
+Press **Y** to install.
+
+</td>
+</tr>
+<tr>
+<td colspan="2">
+
+<img src="docs/screenshots/install-1-prompt.png" alt="The installer window: PC Bridge installer, Install? Press Y for yes or N for no" />
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-**3. Pick how you want to use it**
+**3. Answer two questions**
 
-The dashboard opens by itself. Free AI website on this PC, or Claude from your phone. Most people want the first one.
+1. **Start with Windows?** Press **Y** if you'll use it a lot. Then after a restart the bridge is already running and the browser bar just works. No admin needed, it's a normal Startup entry you can switch off in the dashboard.
+2. **Use it from your phone too?** Press **N** unless you want the Claude, Mistral or Grok phone apps to reach your PC. That part needs Tailscale (see the fold below). You can always set it up later.
+
+After that you can walk away. It asks nothing else.
+
+</td>
+<td valign="top">
+
+<img src="docs/screenshots/install-2-questions.png" alt="The installer asking: start with Windows, and use it from your phone too" />
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**4. Let it cook (about a minute)**
+
+It downloads its own private Python and the tool that does the clicking. The screen fills with download bars. Yellow `is not on your PATH` warnings are **normal**, ignore them.
+
+When it says **Installed**, the window closes by itself and the dashboard opens in your browser.
+
+</td>
+<td valign="top">
+
+<img src="docs/screenshots/install-3-downloads.png" alt="Installer downloading Python and Windows-MCP" />
+<img src="docs/screenshots/install-4-done.png" alt="Installer finished: Installed. The dashboard opens in your browser" />
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**5. The dashboard opens by itself**
+
+Pick **a free AI website on this PC**. Most people want this one.
+
+The bridge now runs hidden with an icon by the clock (click the little **^** arrow if you don't see it). You can close any black window that's left.
 
 </td>
 <td valign="top">
@@ -111,26 +162,42 @@ The dashboard opens by itself. Free AI website on this PC, or Claude from your p
 <tr>
 <td valign="top">
 
-**4. Add the extension to your browser**
+**6. Add the extension (the one manual step)**
 
-The dashboard walks you through it with big arrows, because I know you. `brave://extensions` → **Developer mode** on → **Load unpacked** → pick the `extension` folder. Works in Brave, Chrome, Opera and Vivaldi.
+Browsers don't let any program add an extension by itself, which is a good thing, so this part is yours. Two minutes.
+
+1. Type `brave://extensions` in the address bar (Chrome: `chrome://extensions`, Opera: `opera://extensions`, Vivaldi: `vivaldi://extensions`).
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked**.
+4. Pick the folder `Documents\PCBridge\extension`. The dashboard shows the exact folder with a Copy button.
+
+You should see **PC Bridge for AI websites** with its switch on.
+
+<details>
+<summary>The dashboard walks you through it too</summary>
+
+<img src="docs/screenshots/install-extension-guide.png" alt="Dashboard page: add it to Brave, copy brave://extensions" />
+<img src="docs/screenshots/install-extension-steps.png" alt="Dashboard page: Developer mode, Load unpacked, paste the folder" />
+
+</details>
 
 </td>
 <td valign="top">
 
-<img src="docs/screenshots/install-extension-guide.png" alt="Dashboard page: add it to Brave, paste brave://extensions" />
-<img src="docs/screenshots/install-extension-steps.png" alt="Dashboard page: Developer mode, Load unpacked, select the extension folder" />
+<img src="docs/screenshots/install-5-devmode.png" alt="Brave extensions page: Developer mode on, Load unpacked button" />
+<br/><br/>
+<img src="docs/screenshots/install-6-loaded.png" width="400" alt="The PC Bridge for AI websites extension, loaded and switched on" />
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-**5. Flip the switch**
+**7. Flip the switch**
 
-Open any AI site from the list below. A **PC Bridge** bar shows up above the message box. Turn it **On** and ask: *take a screenshot and tell me how many screens I have.*
+Open any AI site from the table below (Duck.ai is the easiest, no account). A **PC Bridge** bar sits above the message box. Turn it **On** and ask: *take a screenshot and tell me how many screens I have.*
 
-That's it. Go make it do your chores.
+Done. Go make it do your chores.
 
 </td>
 <td valign="top">
@@ -142,26 +209,117 @@ That's it. Go make it do your chores.
 </table>
 
 <details>
+<summary><b>What install.bat actually installs (and what it doesn't)</b></summary>
+
+<br/>
+
+Everything goes into one folder, `Documents\PCBridge`. Nothing goes into Program Files, nothing touches the registry, nothing asks for admin.
+
+| What | Why | Where it comes from |
+|---|---|---|
+| **uv** 0.14.0 | Fetches Python and packages without messing with your PC | GitHub release from astral-sh, checked against its SHA-256 before use |
+| **Python** 3.14 | Runs the bridge. Your own Python, if you have one, is ignored | Downloaded by uv, about 25 MB |
+| **Windows-MCP** 0.9.1 | Takes the screenshots, clicks, types and runs commands | PyPI. Open source, MIT, by CursorTouch |
+| **PC Bridge** itself | The gateway, dashboard, tray icon and extension | This ZIP |
+| **A Desktop icon**, "PC Bridge" | Starts the bridge and opens the dashboard | Made by the installer |
+
+About 100 to 150 MB to download, about 250 MB on disk when it's done (it throws away its download cache at the end).
+
+**Not needed, not installed:** Node.js, npm, `node_modules` (the dashboard comes prebuilt as one HTML file), winget, Chocolatey, Git, Visual C++ anything, admin rights.
+
+Windows-MCP also keeps a small settings folder at `%USERPROFILE%\.windows-mcp`.
+
+</details>
+
+<details>
+<summary><b>My PC is weird: already have Python, no winget, work laptop, old Windows...</b></summary>
+
+<br/>
+
+| Your situation | What happens |
+|---|---|
+| You already have Python, Node, conda, whatever | Ignored. PC Bridge uses its own private Python by its full path, so it can't break yours and yours can't break it |
+| No winget, no Microsoft Store | Doesn't matter, winget isn't used |
+| `curl` missing or broken (stripped Windows builds) | It falls back to PowerShell for the download, and checks the checksum either way |
+| No internet on that PC | Download `uv-x86_64-pc-windows-msvc.zip` from the uv 0.14.0 release on another PC, put it in a folder named `offline` next to `install.bat`. Python and Windows-MCP still need internet |
+| Work or school PC with locked-down PowerShell | The installer checks first and stops with a clear message. Only that PC's admin can allow it. Sorry, I'm not your IT department |
+| Antivirus deletes `uv.exe` | It's a known open source tool and checksum-checked. Allow it, or add an exception for `Documents\PCBridge` |
+| "Controlled folder access" is on | Allow it to write to Documents, or install elsewhere (next fold) |
+| ARM laptop (Snapdragon) | Not supported yet. 64-bit Intel or AMD only |
+| Windows 7 or 8 | No. Windows 10 or 11 |
+| Ran it twice by accident | Safe. Finished steps are skipped and your settings are kept |
+
+</details>
+
+<details>
+<summary><b>Things that will surprise you (read this, save yourself an issue)</b></summary>
+
+<br/>
+
+- **The blue "Windows protected your PC" box** is normal for any unsigned script. More info → Run anyway, or Unblock the ZIP first.
+- **Yellow `not on your PATH` warnings** during install are normal. Ignore them.
+- **The installer window closes by itself** when it's done. That's not a crash.
+- **There's no app window.** The bridge runs hidden, with an icon by the clock. Right-click it for Open dashboard and Stop bridge.
+- **The dashboard is a web page** on `127.0.0.1`. Only you can open it: it has a key, kept in a folder only your Windows account can read. If you refresh the tab, it still works. If you open it some other way and it says "This page has no key", use the PC Bridge icon on your Desktop.
+- **After a restart** the bridge isn't running unless you said yes to Start with Windows. Double-click the **PC Bridge** icon on your Desktop, or switch on Start with Windows in the dashboard's Settings.
+- **Keep the AI's tab visible** while it works. Browsers pause hidden tabs. Not my fault, for once.
+- **It asks you on this PC** before it deletes something or runs an unfamiliar command. That box is the point. Don't move it off screen and forget about it.
+
+</details>
+
+<details>
+<summary><b>Install with no questions, somewhere else, or as a test copy</b></summary>
+
+<br/>
+
+- `install.bat /y` installs without asking anything (no Start with Windows, no phone access). For scripts and people who hate prompts.
+- To install somewhere other than Documents, set `PCBRIDGE_DIR` first. It makes a `PCBridge` folder inside it:
+  ```
+  set PCBRIDGE_DIR=D:\Apps
+  install.bat
+  ```
+- `try-it.bat` makes a separate test copy in `Documents\PCBridge-test` on its own ports (8100 and 8101). It never touches Tailscale, Start with Windows or the Claude app. `try-it.bat /y` works too.
+
+</details>
+
+<details>
 <summary><b>Optional: use it from your phone too (Tailscale)</b></summary>
 
 <br/>
 
-Want Claude on your phone to reach your PC? The dashboard's **Setup** page does it: sign in to a free Tailscale account, and it gives your PC a private web address that refuses anyone without a key. Then make a key for the AI on its page and paste it into the AI's connector settings. Every step checks itself and turns green.
+Want Claude, Mistral or Grok on your phone to reach your PC? That needs your PC to have a web address, and Tailscale gives it a private one for free. Press **Y** to the phone question during install, or use **Set up phone access** on the dashboard's **Setup** page later. A window walks you through it:
+
+1. It installs Tailscale. **Windows asks for permission once.** That's Tailscale's own installer adding a network connection. PC Bridge itself never needs admin.
+2. You sign in to a free Tailscale account (Google, Microsoft or GitHub login works).
+3. The first time, it prints a link to turn on Funnel and HTTPS for your account. Open it and approve. Only the account's owner can.
+4. It asks whether to stop the PC sleeping while it's plugged in, because an AI can't reach a sleeping PC.
+5. The dashboard opens again with your address. Make a key for each AI on its page and paste it into that AI's connector settings. Every step on the Setup page checks itself and turns green.
+
+The address refuses anyone without a key.
 
 <img src="docs/screenshots/dash-setup.png" width="760" alt="Setup page: Tailscale, web address, browser extension, first use, each with its status" />
 
 </details>
 
 <details>
-<summary><b>The long version, for people who read manuals (both of you)</b></summary>
+<summary><b>Linux and macOS?</b></summary>
 
 <br/>
 
-- 64-bit Windows 10 or 11, and a Chromium browser.
-- It installs into `Documents\PCBridge`. Set `PCBRIDGE_DIR` first to put it somewhere else, or run `try-it.bat` for a separate test copy on its own ports.
-- Yellow `not on your PATH` warnings from uv during install are normal. PC Bridge calls its own Python by its full path.
-- Keep the chat tab visible while the AI works. Browsers pause hidden tabs. Not my fault, for once.
-- Uninstall: `uninstall.bat`, then remove the extension on the extensions page.
+Not yet, and I'm not going to pretend otherwise. The part that sees your screen and clicks is Windows-MCP, and it only works on Windows. Tailscale runs on Linux fine, but that's just the tunnel to your phone, not the hands.
+
+What a Linux version needs: a backend that does screenshots, clicks and typing (think `grim`/`scrot` plus `xdotool` or `ydotool`, so X11 and Wayland both work) speaking the same tool names as Windows-MCP, plus an `install.sh`. The extension and dashboard would mostly work as they are.
+
+If you want it, open an issue or, even better, a PR. I can't test Linux right now, so anything Linux will be marked untested until someone confirms it.
+
+</details>
+
+<details>
+<summary><b>Uninstall</b></summary>
+
+<br/>
+
+Run `uninstall.bat` in `Documents\PCBridge`. It stops the bridge and removes the folder, its keys, the Desktop icon and Start with Windows. It asks before removing Tailscale (say no if you use it for anything else) and Windows-MCP's settings folder. Then remove the extension on your browser's extensions page, and the connector from any AI you connected from your phone.
 
 </details>
 
@@ -499,10 +657,13 @@ PRs welcome, especially new free sites, because I can't test every AI on earth a
 Rules: it stays free (not "free for two chats"), it takes pictures, and you never bypass a site's human check, sign-in or limits. Keep it lean.
 
 ```
+"%USERPROFILE%\Documents\PCBridge\tools\windows-mcp\Scripts\python.exe" tests\test_units.py
 "%USERPROFILE%\Documents\PCBridge\tools\windows-mcp\Scripts\python.exe" tests\test_gateway.py
 "%USERPROFILE%\Documents\PCBridge\tools\windows-mcp\Scripts\python.exe" tests\test_hard_rules.py
 node extension\test-parser.js
 ```
+
+Every push and pull request also runs these on GitHub, plus a lint pass, a dashboard type check, a scan for committed program files or keys, and a **real install** on a clean Windows machine with `try-it.bat /y`. If the checks are red, it doesn't get merged. That's the deal.
 
 <br clear="right"/>
 

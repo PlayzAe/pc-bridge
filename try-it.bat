@@ -6,4 +6,4 @@ rem only the browser extension part can be tried. To remove it, run uninstall.ba
 rem Documents\PCBridge-test.
 setlocal
 set "PCBRIDGE_TEST=1"
-call "%~dp0install.bat"
+call "%~dp0install.bat" %*

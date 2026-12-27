@@ -594,6 +594,19 @@ def asks_usage(tool, args):
     return tool == "Scrape" and bool(re.fullmatch(r"(http://)?(127\.0\.0\.1|localhost)(:\d+)?/usage/?", str(args.get("url", ""))))
 
 
+def page_token(path):
+    """The dashboard's key. It stays the same across restarts, so an open dashboard tab
+    keeps working after a reboot or a bridge restart: a refresh is enough. config/ is
+    readable by this Windows account only."""
+    with contextlib.suppress(OSError):
+        saved = path.read_text("ascii").strip()
+        if re.fullmatch(r"[\w-]{40,}", saved):
+            return saved
+    token = secrets.token_urlsafe(32)
+    with contextlib.suppress(OSError):
+        path.write_text(token, "ascii")
+    return token
+
 class Bridge:
     def __init__(self, root, inner_url, inner_key, public_url, ask=ask_on_screen):
         self.root = root
@@ -606,7 +619,7 @@ class Bridge:
         self.log = Log(root / "activity.log")
         self.inner_url, self.inner_key, self.public_url = inner_url, inner_key, public_url
         self.http = httpx.AsyncClient(timeout=httpx.Timeout(600, connect=10))
-        self.page_token = secrets.token_urlsafe(32)
+        self.page_token = page_token(root / "config" / "page-token.txt")
         self.online = public_url.startswith("https:")
         self.test = (root / "config" / "test").exists()  # made by try-it.bat, shares nothing with a real install
         self.browsers = 0  # open connections from the extension
@@ -824,7 +837,7 @@ class Bridge:
     async def api(self, request):
         # The token is in config/, which only this Windows account can read. It keeps out other accounts and websites.
         if not hmac.compare_digest(request.headers.get("x-bridge-token", "").encode(), self.page_token.encode()):
-            return JSONResponse({"error": "Open the dashboard from the tray icon or start.bat."}, 403)
+            return JSONResponse({"error": "This page has no key. Open the dashboard with the PC Bridge icon on your Desktop, or from the icon by the clock."}, 403)
         if request.method == "GET":
             sites = {k: {"name": name, "link": SITE_LINKS[k]} for k, name in SITE_NAMES.items()}
             ais = [{"id": k, "name": self.names[k], "mode": v["mode"], "seen": v["seen"], "web": k in SITE_NAMES} for k, v in self.store.ais.items() if k in self.names]  # skip AIs since removed (OpenRouter etc.)

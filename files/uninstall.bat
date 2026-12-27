@@ -22,12 +22,12 @@ rem Close the shortcut's Edge windows, which keep files in the browser folder op
 "%PS%" -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name = 'msedge.exe'\" | Where-Object { $_.CommandLine -like ('*' + $env:ROOT + 'browser*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 rem A test copy shares nothing, so everything outside its folder but the shortcut stays.
 if not exist "%ROOT%config\test" goto :shared
-"%PS%" -NoProfile -Command "Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'AI chats (PC Bridge test).lnk') -ErrorAction SilentlyContinue"
+"%PS%" -NoProfile -Command "Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'AI chats (PC Bridge test).lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'PC Bridge (test).lnk') -ErrorAction SilentlyContinue"
 goto :files
 :shared
 "%ROOT%tools\windows-mcp\Scripts\python.exe" "%ROOT%desktop-app.py" remove
 "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%ROOT%add-skills.ps1" -Remove
-"%PS%" -NoProfile -Command "Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'AI chats (PC Bridge).lnk') -ErrorAction SilentlyContinue"
+"%PS%" -NoProfile -Command "Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'AI chats (PC Bridge).lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'PC Bridge.lnk') -ErrorAction SilentlyContinue"
 del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Claude PC bridge.cmd" 2>nul
 
 rem Older versions made these two, as administrator.
@@ -64,4 +64,4 @@ pause
 :delete
 rem Only names install.bat made, so anything else in the folder is kept.
 rem One line, because this file deletes itself.
-cd /d "%TEMP%" & (for %%D in (uv uv-cache python python-bin tools bin config downloads extension skills browser __pycache__) do rmdir /s /q "%ROOT%%%D" 2>nul) & (for %%F in (bridge.log bridge.log.old bridge-server.log bridge-server.log.old activity.log activity.old.log CONNECT-CLAUDE.txt bridge-tray.ps1 bridge-tray.vbs start.bat phone-access.bat add-to-claude-app.bat stop.bat gateway.py usage.py get-file.ps1 dashboard.html ais.json guardrails.md desktop-app.py make-shortcut.ps1 add-skills.ps1 add-skills.bat remove-from-claude-app.bat) do del "%ROOT%%%F" 2>nul) & del "%ROOT%uninstall.bat" & rmdir "%ROOT%" 2>nul & if exist "%ROOT%" (echo Some files are left in "%ROOT%". Delete that folder if you don't need them. & pause) else (echo PC Bridge is gone. & pause)
+cd /d "%TEMP%" & (for %%D in (uv uv-cache python python-bin tools bin config downloads extension skills browser __pycache__) do rmdir /s /q "%ROOT%%%D" 2>nul) & (for %%F in (bridge.log bridge.log.old bridge-server.log bridge-server.log.old activity.log activity.old.log CONNECT-CLAUDE.txt bridge-tray.ps1 bridge-tray.vbs start.bat phone-access.bat add-to-claude-app.bat stop.bat gateway.py usage.py get-file.ps1 dashboard.html ais.json guardrails.md desktop-app.py make-shortcut.ps1 pcbridge.ico add-skills.ps1 add-skills.bat remove-from-claude-app.bat) do del "%ROOT%%%F" 2>nul) & del "%ROOT%uninstall.bat" & rmdir "%ROOT%" 2>nul & if exist "%ROOT%" (echo Some files are left in "%ROOT%". Delete that folder if you don't need them. & pause) else (echo PC Bridge is gone. & pause)

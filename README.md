@@ -69,6 +69,11 @@ I'm not a company. I'm one guy who googles how to center a div and then writes a
 > [!WARNING]
 > An AI with access to your PC can screw up, or get tricked by sketchy text on some web page. New AIs start in **Auto**: they work on their own, but a box pops up on your PC before anything risky. Ignore the box and nothing happens. Want to approve every click? **Manual**. Pick **Bypass** and something breaks? That one's on you, chief. Some things stay blocked even in Bypass. See Security.
 
+> [!CAUTION]
+> **Read this before you blame me: your AI account is on the line, not mine.** PC Bridge drives ChatGPT, Gemini, DeepSeek, Duck.ai and the rest through their normal websites, using your normal account. Most of these sites' terms of service don't allow automated use of their chat page. So using this **may break their terms**, and a site can **flag, rate-limit or ban your account** for it, free or paid. I can't stop that and I won't pretend I can.
+>
+> You run it on your own accounts, at your own risk. If an account matters to you (work, school, the one with two years of chats), don't use it here. Use a spare one, or a site that needs no account at all, like Duck.ai. PC Bridge is not made by, approved by or connected to any of these companies.
+
 ---
 
 ### Install (one file, I swear on my GitHub streak)
@@ -76,6 +81,8 @@ I'm not a company. I'm one guy who googles how to center a div and then writes a
 > **The short version:** download the ZIP, extract it, double-click `install.bat`, press **Y**. It downloads everything it needs by itself, starts the bridge and opens the dashboard. The only thing you do by hand is add the browser extension, and there are pictures for that too.
 >
 > You do **not** need Node, npm, Python, winget, Git or admin rights. If you already have them, cool, it ignores them.
+>
+> Before you start, read the **CAUTION** box above. Automating these chat sites can break their terms and get an account banned. Use an account you can afford to lose.
 
 <table>
 <tr>

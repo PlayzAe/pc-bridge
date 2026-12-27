@@ -75,13 +75,36 @@ if errorlevel 1 goto :fail_powershell
 "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\make-shortcut.ps1" -Test
 if errorlevel 1 goto :fail_powershell
 
+set /a "PORT2=PORT+1"
 echo.
 echo  PC Bridge installer
+echo  ==================
 echo  Everything goes into: %ROOT%
 echo.
-echo  An AI you connect can see your screen, click, type, and read and save files. It
-echo  asks you on this PC before it deletes something or runs an unfamiliar command.
-echo  You can make it stricter for each AI in the dashboard.
+echo  What it does, in this order. Nothing happens until you press Y.
+echo    1. Makes that folder. Only your Windows account can read its config folder.
+echo    2. Downloads uv %UV_VERSION%, an open source Python installer, from
+echo         %UV_URL%
+echo       and only uses it if its SHA-256 is
+echo         %UV_SHA256%
+echo    3. uv downloads Python %PY_VERSION% from github.com/astral-sh/python-build-standalone
+echo       into the folder. Any Python you already have is left alone.
+echo    4. uv downloads Windows-MCP %MCP_VERSION% and the libraries it needs from pypi.org.
+echo       Windows-MCP is the open source part that takes screenshots, clicks and types.
+echo    5. Copies PC Bridge's own files from this folder. All plain text you can read.
+echo    6. Puts a "PC Bridge" icon on your Desktop.
+echo    7. Starts the bridge, hidden, with an icon by the clock. It listens on this PC
+echo       only, 127.0.0.1 ports %PORT% and %PORT2%, so nothing on your network can reach it.
+echo.
+echo  It does NOT: ask for admin rights, edit the registry, install a service, open a
+echo  firewall port, run anything at startup unless you say so, or send your data
+echo  anywhere. Windows-MCP's own anonymous usage stats are switched off. The only
+echo  internet traffic is the downloads above.
+echo  To undo all of it, run uninstall.bat in the folder above.
+echo.
+echo  Once it runs, an AI you connect can see your screen, click, type, and read and
+echo  save files. It asks you on this PC before it deletes something or runs an
+echo  unfamiliar command. You can make it stricter for each AI in the dashboard.
 echo.
 rem install.bat /y skips this question, for scripted installs.
 if /i "%~1"=="/y" goto :yes
@@ -122,14 +145,14 @@ if errorlevel 2 goto :end
 goto :running_check
 :not_running
 
-echo [1/5] Folders
+echo [1/5] Making %ROOT%
 for %%D in ("%ROOT%" "%ROOT%\downloads" "%ROOT%\config" "%UV_DIR%" "%UV_CACHE_DIR%" "%UV_PYTHON_INSTALL_DIR%" "%UV_PYTHON_BIN_DIR%" "%UV_TOOL_DIR%" "%UV_TOOL_BIN_DIR%") do if not exist "%%~D\" mkdir "%%~D"
 if not exist "%ROOT%\config\" goto :fail_folder
 rem Only your Windows account may read config.
 "%PS%" -NoProfile -Command "$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; & ($env:SYS + '\icacls.exe') (Join-Path $env:ROOT 'config') /inheritance:r /grant:r ('*' + $me + ':(OI)(CI)F') | Out-Null; exit $LASTEXITCODE"
 if errorlevel 1 goto :fail_folder
 
-echo [2/5] uv %UV_VERSION%
+echo [2/5] uv %UV_VERSION% from %UV_URL%
 call :find_uv
 if defined UV_EXE goto :uv_ready
 "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\get-file.ps1" -Url "%UV_URL%" -Sha256 %UV_SHA256% -OfflineCopy "%~dp0offline\uv-x86_64-pc-windows-msvc.zip" -To "%UV_DIR%" -Zip "%ROOT%\downloads\uv.zip"
@@ -137,6 +160,7 @@ if errorlevel 2 goto :fail_hash
 if errorlevel 1 goto :fail_download
 call :find_uv
 if not defined UV_EXE goto :fail_unzip
+echo       SHA-256 checked: %UV_SHA256%
 :uv_ready
 "%UV_EXE%" --version
 if not errorlevel 1 goto :uv_works
@@ -145,11 +169,13 @@ rmdir /s /q "%UV_DIR%"
 goto :fail_unzip
 :uv_works
 
-echo [3/5] Python %PY_VERSION%, about 30 MB
+echo [3/5] Python %PY_VERSION%, about 25 MB, from github.com/astral-sh/python-build-standalone
+echo       into %UV_PYTHON_INSTALL_DIR%
 "%UV_EXE%" python install %PY_VERSION%
 if errorlevel 1 goto :fail_python
 
-echo [4/5] Windows-MCP %MCP_VERSION%
+echo [4/5] Windows-MCP %MCP_VERSION% and its libraries from pypi.org
+echo       into %UV_TOOL_DIR%
 "%UV_EXE%" tool install "windows-mcp==%MCP_VERSION%" --python %PY_VERSION%
 if errorlevel 1 goto :fail_mcp
 if not exist "%MCP_PY%" goto :fail_mcp
@@ -160,7 +186,7 @@ echo       Any "not on your PATH" warnings above are normal. PC Bridge runs its 
 rem The download cache is only needed while installing. It is about 290 MB.
 "%UV_EXE%" cache clean >nul 2>nul
 del "%ROOT%\downloads\uv.zip" 2>nul
-echo [5/5] Gateway, dashboard and extension
+echo [5/5] Copying PC Bridge's files into %ROOT%
 copy /y "%~dp0files\*" "%ROOT%\" >nul || goto :fail_folder
 copy /y "%~dp0skills\pc-guardrails\SKILL.md" "%ROOT%\guardrails.md" >nul || goto :fail_folder
 copy /y "%~dp0add-skills.*" "%ROOT%\" >nul || goto :fail_folder

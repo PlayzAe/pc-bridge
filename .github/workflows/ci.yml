@@ -45,8 +45,11 @@ jobs:
           npm ci --no-audit --no-fund
           npm run check
 
-      - name: The built dashboard is in the repo
-        run: test -s files/dashboard.html
+      - name: The built dashboard matches its source code
+        working-directory: dashboard
+        run: |
+          npm run build
+          git diff --exit-code -- ../files/dashboard.html || { echo 'files/dashboard.html is not what dashboard/src builds. Run npm run build in dashboard and commit it.'; exit 1; }
 
       - name: No program files or secrets committed
         run: |

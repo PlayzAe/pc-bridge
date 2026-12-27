@@ -90,7 +90,11 @@ I'm not a company. I'm one guy who googles how to center a div and then writes a
 
 **1. Download and extract**
 
-On this page: **Code** → **Download ZIP**. Then right-click the ZIP → **Extract All** → **Extract**.
+Go to **[Releases](../../releases/latest)** and download `pc-bridge-vX.Y.Z.zip`. GitHub builds that ZIP itself, straight from the code in this repo, so you get exactly what you can read here and nothing else. (**Code** → **Download ZIP** gives you the same files.)
+
+Paranoid? Good. Check it wasn't touched on the way: open PowerShell where you downloaded it and run `Get-FileHash .\pc-bridge-vX.Y.Z.zip`. The **Hash** must match the SHA-256 on the release page.
+
+Then right-click the ZIP → **Extract All** → **Extract**.
 
 Don't double-click `install.bat` inside the ZIP. Windows shows you the files but they aren't really there yet, so the installer stops and tells you to extract first. I wrote that error message after doing it myself. Twice.
 
@@ -105,14 +109,14 @@ Not "Run as administrator". Just double-click.
 
 If Windows says **"Windows protected your PC"**, that's because I can't afford a code signing certificate. Click **More info** → **Run anyway**. Paranoid? Good. Open the .bat in Notepad and read it first. It's plain text with comments.
 
-Press **Y** to install.
+Before it touches anything, it prints its whole plan: every folder, every web address it downloads from, the checksum it expects, and what it won't do. Read it, then press **Y** to install or **N** to walk away.
 
 </td>
 </tr>
 <tr>
 <td colspan="2">
 
-<img src="docs/screenshots/install-1-prompt.png" alt="The installer window: PC Bridge installer, Install? Press Y for yes or N for no" />
+<img src="docs/screenshots/install-1-prompt.png" alt="The installer printing its whole plan, every folder and download address, before asking Install? Y or N" />
 
 </td>
 </tr>
@@ -235,6 +239,32 @@ About 100 to 150 MB to download, about 250 MB on disk when it's done (it throws 
 **Not needed, not installed:** Node.js, npm, `node_modules` (the dashboard comes prebuilt as one HTML file), winget, Chocolatey, Git, Visual C++ anything, admin rights.
 
 Windows-MCP also keeps a small settings folder at `%USERPROFILE%\.windows-mcp`.
+
+</details>
+
+<details>
+<summary><b>Everything it touches on your PC, so you don't have to trust me</b></summary>
+
+<br/>
+
+A random .bat from GitHub that downloads stuff and runs hidden? Yeah, I'd be suspicious too. So here's all of it.
+
+| Where | What | Removed by uninstall.bat |
+|---|---|---|
+| `Documents\PCBridge` | Everything: its Python, Windows-MCP, the bridge, the logs, and `config` (keys and settings, readable by your Windows account only) | Yes |
+| `Desktop\PC Bridge.lnk` | The icon that starts it | Yes |
+| `Startup\Claude PC bridge.cmd` | Only if you said yes to Start with Windows. One line that starts the tray icon | Yes |
+| `%USERPROFILE%\.windows-mcp` | Windows-MCP's own small settings folder | It asks |
+| Tailscale | Only if you set up phone access. A normal app with its own installer | It asks |
+| Registry, services, scheduled tasks, firewall, Program Files | **Nothing.** (Very old versions made a login task and a firewall rule. uninstall.bat removes those if it finds them) | |
+
+**Network.** The bridge listens on `127.0.0.1` only, ports 8000 and 8001 (plus one random `127.0.0.1` port inside, for Windows-MCP). Nothing else on your Wi-Fi can reach it. The only downloads are the three at install time: uv from GitHub, Python from GitHub, Windows-MCP from PyPI. After that it calls home to nobody. Windows-MCP has built-in anonymous usage stats (PostHog); PC Bridge always starts it with `ANONYMIZED_TELEMETRY=false`, so they're off.
+
+**Why it runs hidden.** So you don't have a black window sitting there forever. It's not hiding from you: it has an icon by the clock, the dashboard's **Activity** page lists every command an AI ran, allowed or refused and why, and `activity.log` in the folder has the same in plain text. Stop it any time from the icon, the power button in the dashboard, or `stop.bat`.
+
+**No mystery code.** Everything is plain text you can open in Notepad: `.bat`, `.ps1`, `.py`, `.js`. No `.exe` or `.dll` in the repo, and GitHub checks that on every push. The one file that isn't hand-written is `files/dashboard.html`, the dashboard squashed into one file by `npm run build` from `dashboard/src`. GitHub rebuilds it on every push and fails if it doesn't match byte for byte, so it can't contain anything the source doesn't.
+
+**Builds don't come from my PC.** Release ZIPs are made by GitHub from the tagged code (see `.github/workflows/release.yml`), with the SHA-256 published next to them.
 
 </details>
 

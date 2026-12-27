@@ -1,0 +1,43 @@
+name: Release
+
+# Pushing a tag like v1.2.0 makes a release. GitHub itself builds the ZIP straight from
+# the code at that tag, so the download is exactly what you can read in the repo, and
+# it publishes the SHA-256 next to it. Nobody's PC is involved, mine included.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the ZIP from the tagged code
+        run: |
+          name="pc-bridge-${GITHUB_REF_NAME}"
+          git archive --format=zip --prefix="${name}/" -o "${name}.zip" "${GITHUB_REF_NAME}"
+          sha256sum "${name}.zip" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "NAME=${name}" >> "$GITHUB_ENV"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hash=$(cut -d' ' -f1 SHA256SUMS.txt)
+          {
+            echo "Download **${NAME}.zip**, extract it, and double-click install.bat."
+            echo
+            echo "GitHub built this ZIP from the code at tag \`${GITHUB_REF_NAME}\` (commit \`${GITHUB_SHA}\`). Nothing was added."
+            echo
+            echo "SHA-256 of ${NAME}.zip:"
+            echo
+            echo "\`${hash}\`"
+            echo
+            echo "Check it in PowerShell: \`Get-FileHash .\\${NAME}.zip\`. The Hash it prints must match the line above. Upper or lower case doesn't matter."
+          } > notes.md
+          gh release create "${GITHUB_REF_NAME}" "${NAME}.zip" SHA256SUMS.txt --title "PC Bridge ${GITHUB_REF_NAME}" --notes-file notes.md

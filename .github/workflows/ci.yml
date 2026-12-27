@@ -105,14 +105,13 @@ jobs:
         timeout-minutes: 10
         run: '& $env:PY tests/test_gateway.py'
 
-      - name: Fresh install with try-it.bat, like a new user
-        shell: cmd
-        timeout-minutes: 15
-        run: call try-it.bat /y
-
-      - name: The bridge is running and the dashboard answers
+      # One step: GitHub stops whatever a step started when the step ends, the bridge included.
+      - name: Fresh install with try-it.bat, then check the bridge and dashboard
         shell: pwsh
+        timeout-minutes: 15
         run: |
+          cmd /c try-it.bat /y
+          if ($LASTEXITCODE) { throw "try-it.bat failed with $LASTEXITCODE" }
           $root = "$env:USERPROFILE\Documents\PCBridge-test"
           for ($i = 0; $i -lt 30; $i++) {
             if (Test-Path "$root\config\dashboard-url.txt") { break }

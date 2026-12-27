@@ -40,6 +40,10 @@
 
 <sub>Same bar, every site. ChatGPT, Gemini, Qwen, DeepSeek. One switch and the AI gets your mouse.</sub>
 
+<br/><br/>
+
+<sub><i>Independent open-source project. Not affiliated with or endorsed by OpenAI, Google, DuckDuckGo, Perplexity, Meta, Arena, DeepSeek, Moonshot AI or Alibaba. ChatGPT, Gemini, Duck.ai, Perplexity, Meta AI, DeepSeek, Kimi and Qwen are trademarks of their owners. You use it on your own accounts, at your own risk: see <a href="TERMS.md">TERMS.md</a>.</i></sub>
+
 </div>
 
 ---
@@ -72,13 +76,17 @@ I'm not a company. I'm one guy who googles how to center a div and then writes a
 > [!CAUTION]
 > **Read this before you blame me: your AI account is on the line, not mine.** PC Bridge drives ChatGPT, Gemini, DeepSeek, Duck.ai and the rest through their normal websites, using your normal account. Most of these sites' terms of service don't allow automated use of their chat page. So using this **may break their terms**, and a site can **flag, rate-limit or ban your account** for it, free or paid. I can't stop that and I won't pretend I can.
 >
-> You run it on your own accounts, at your own risk. If an account matters to you (work, school, the one with two years of chats), don't use it here. Use a spare one, or a site that needs no account at all, like Duck.ai. PC Bridge is not made by, approved by or connected to any of these companies.
+> You run it on your own accounts, at your own risk. If an account matters to you (work, school, the one with two years of chats), don't use it here. Use a spare one, or a site that needs no account at all, like Duck.ai. PC Bridge is not made by, approved by or connected to any of these companies. The full terms are in [TERMS.md](TERMS.md).
+>
+> **You accept this yourself.** `install.bat` won't install anything until you type **I agree** (or pass `/agree` on purpose). That means you've read the terms and you take the risk for your own accounts. Not me, not GitHub, not the AI company.
+>
+> **Site owners:** if you want your site out of PC Bridge, open an issue and it's gone in the next version. No argument.
 
 ---
 
 ### Install (one file, I swear on my GitHub streak)
 
-> **The short version:** download the ZIP, extract it, double-click `install.bat`, press **Y**. It downloads everything it needs by itself, starts the bridge and opens the dashboard. The only thing you do by hand is add the browser extension, and there are pictures for that too.
+> **The short version:** download the ZIP, extract it, double-click `install.bat`, type **I agree**. It downloads everything it needs by itself, starts the bridge and opens the dashboard. The only thing you do by hand is add the browser extension, and there are pictures for that too.
 >
 > You do **not** need Node, npm, Python, winget, Git or admin rights. If you already have them, cool, it ignores them.
 >
@@ -116,7 +124,7 @@ Before it touches anything, it prints its whole plan: every folder, every web ad
 <tr>
 <td colspan="2">
 
-<img src="docs/screenshots/install-1-prompt.png" alt="The installer printing its whole plan, every folder and download address, before asking Install? Y or N" />
+<img src="docs/screenshots/install-1-prompt.png" alt="The installer printing its whole plan, every folder and download address, then the terms, then asking you to type I agree" />
 
 </td>
 </tr>
@@ -723,6 +731,10 @@ Made by [PlayzAe](https://github.com/PlayzAe), mostly between 10 PM and 4 AM, wi
 MIT, except `extension/` (GPL-3.0-or-later) and the skills with their own licence. Not affiliated with any company named here. They don't know who I am. Yet.
 
 </details>
+
+---
+
+**Legal, the short version.** MIT licence ([LICENSE](LICENSE)), except `extension/`, which is GPL-3.0-or-later. No warranty. Independent project, not affiliated with or endorsed by any AI company; their names and logos belong to them and are only used to say which sites it works with. Using it may break those sites' terms, and that risk is yours: [TERMS.md](TERMS.md).
 
 ---
 

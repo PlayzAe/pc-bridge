@@ -113,7 +113,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 15
         run: |
-          cmd /c try-it.bat /y
+          cmd /c try-it.bat /y /agree
           if ($LASTEXITCODE) { throw "try-it.bat failed with $LASTEXITCODE" }
           $root = "$env:USERPROFILE\Documents\PCBridge-test"
           for ($i = 0; $i -lt 30; $i++) {

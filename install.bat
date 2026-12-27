@@ -81,7 +81,7 @@ echo  PC Bridge installer
 echo  ==================
 echo  Everything goes into: %ROOT%
 echo.
-echo  What it does, in this order. Nothing happens until you press Y.
+echo  What it does, in this order. Nothing happens until you agree below.
 echo    1. Makes that folder. Only your Windows account can read its config folder.
 echo    2. Downloads uv %UV_VERSION%, an open source Python installer, from
 echo         %UV_URL%
@@ -106,16 +106,41 @@ echo  Once it runs, an AI you connect can see your screen, click, type, and read
 echo  save files. It asks you on this PC before it deletes something or runs an
 echo  unfamiliar command. You can make it stricter for each AI in the dashboard.
 echo.
-rem install.bat /y skips this question, for scripted installs.
-if /i "%~1"=="/y" goto :yes
-"%SYS%\choice.exe" /c YN /n /m "Install? Press Y for yes or N for no: "
-if errorlevel 2 goto :end
+rem ---- The terms. Nothing installs until the user agrees. ----------------------
+rem install.bat /y /agree skips the questions, for scripted installs. /y alone is
+rem refused: a silent install must still say, on purpose, that it accepts the terms.
+set "YES="
+set "AGREE="
+for %%A in (%*) do (
+  if /i "%%~A"=="/y" set "YES=1"
+  if /i "%%~A"=="/agree" set "AGREE=1"
+)
+echo  TERMS. Read this, it matters. The full text is in TERMS.md next to this file.
+echo  --------------------------------------------------------------------------
+echo  1. PC Bridge drives AI chat websites such as ChatGPT, Gemini, Arena, Duck.ai,
+echo     Perplexity and Meta AI through your browser, using YOUR account on them.
+echo  2. Those sites' terms forbid or limit automated use. Using PC Bridge may break
+echo     them, and a site can flag, limit or ban your account, free or paid.
+echo  3. You are responsible for your own accounts, for what you ask an AI to do,
+echo     and for what it then does on this PC. Use an account you can afford to lose.
+echo  4. PC Bridge is free and open source, with no warranty. It is not made by,
+echo     approved by or connected to OpenAI, Google, Meta, DuckDuckGo, Perplexity,
+echo     Arena or any other AI company.
+echo.
+if defined YES if defined AGREE (
+  echo  Accepted with /agree on the command line.
+  goto :yes
+)
+if defined YES goto :need_agree
+set "ANSWER="
+set /p "ANSWER=  Type I agree and press Enter to install. Anything else stops: "
+if /i not "%ANSWER%"=="I agree" goto :declined
 :yes
 echo.
 set "BOOT=N"
 set "PHONE=N"
 if defined PCBRIDGE_TEST goto :asked
-if /i "%~1"=="/y" goto :asked
+if defined YES goto :asked
 echo  Two quick questions, then it installs by itself.
 echo.
 echo  1. Start PC Bridge every time Windows starts? Then the dashboard and the
@@ -228,6 +253,16 @@ for /f "delims=" %%F in ('dir /s /b "%UV_DIR%\uv.exe" 2^>nul') do set "UV_EXE=%%
 exit /b 0
 
 rem ---- Error messages. ---------------------------------------------------------
+:declined
+echo.
+echo  You didn't type I agree, so nothing was installed and nothing changed.
+echo  Run install.bat again if you change your mind.
+pause
+exit /b 1
+:need_agree
+echo  /y needs /agree too: install.bat /y /agree. It says you have read the terms
+echo  above and in TERMS.md. Nothing was installed.
+exit /b 2
 :fail_files
 echo ERROR: files are missing next to install.bat. If you opened it inside the ZIP,
 echo close this, right-click the ZIP, choose Extract All, and run install.bat from

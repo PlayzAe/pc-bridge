@@ -6,7 +6,7 @@ export const DEMO = __DEMO__;
 
 export type Mode = "auto" | "manual" | "accept" | "plan" | "bypass" | "off";
 export type AI = { id: string; name: string; mode: Mode; seen: number | null; web: boolean };
-export type Line = { time: string; ai: string; tool: string; detail: string; ran: boolean };
+export type Line = { time: string; ai: string; tool: string; detail: string; ran: boolean; full?: string; files?: string[]; mode?: string; why?: string; output?: string; pictures?: number; ok?: boolean };
 export type Step = { id: string; ok: boolean; needed: boolean; title: string; text: string };
 export type Entry = { name: string; link: string; sign_in?: string; free?: string; steps?: string[] };
 export type State = {

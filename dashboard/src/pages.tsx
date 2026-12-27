@@ -48,7 +48,7 @@ const TOOLS: Record<string, [string, typeof Camera]> = {
 };
 
 /** New lines slide in at the top while you watch. */
-export function Board({ lines, empty }: { lines: Line[]; empty: string }) {
+export function Board({ lines, empty, full }: { lines: Line[]; empty: string; full?: boolean }) {
   const { state } = useApp();
   if (!lines.length) return <p className="rounded-[22px] border border-line bg-panel p-8 text-quiet">{empty}</p>;
   const id = (name: string) => state.ais.find((a) => a.name === name)?.id ?? "other";
@@ -77,6 +77,7 @@ export function Board({ lines, empty }: { lines: Line[]; empty: string }) {
                   </span>
                 </span>
                 {l.detail && <code className="mt-0.5 block truncate text-quiet" title={l.detail}>{l.detail}</code>}
+                {full && <More l={l} />}
               </span>
               <span className="text-right">
                 <span className={cn("block font-bold", l.ran ? "text-good" : "text-bad")}>{l.ran ? "Allowed" : "Refused"}</span>
@@ -90,6 +91,28 @@ export function Board({ lines, empty }: { lines: Line[]; empty: string }) {
         })}
       </AnimatePresence>
     </ol>
+  );
+}
+
+/** Everything about one action: the whole command, why it was refused, files, and what came back. */
+function More({ l }: { l: Line }) {
+  const out = l.output ?? "";
+  return (
+    <details className="mt-1.5 text-sm">
+      <summary className="cursor-pointer select-none font-semibold text-quiet hover:text-ink">Details</summary>
+      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+        <dt className="text-quiet">Time</dt>
+        <dd className="tabular-nums">{l.time}</dd>
+        {l.mode && (<><dt className="text-quiet">Mode</dt><dd className="capitalize">{l.mode}</dd></>)}
+        {l.full && (<><dt className="text-quiet">Command</dt><dd><pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-tile p-2.5 text-xs">{l.full}</pre></dd></>)}
+        {!!l.files?.length && (<><dt className="text-quiet">Files</dt><dd className="break-all">{l.files.join(", ")}</dd></>)}
+        {!l.ran && (<><dt className="text-bad">Why refused</dt><dd className="text-bad">{l.why || "Not allowed in this mode, or you said no."}</dd></>)}
+        {l.ran && l.ok === false && (<><dt className="text-bad">Result</dt><dd className="text-bad">It ran, but failed</dd></>)}
+        {!!l.pictures && (<><dt className="text-quiet">Pictures</dt><dd>{l.pictures} sent back to the chat</dd></>)}
+        {out && (<><dt className="text-quiet">Output</dt><dd><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-tile p-2.5 text-xs">{out}{out.length >= 2000 ? "\n..." : ""}</pre></dd></>)}
+        {l.ran && !out && !l.pictures && l.ok === undefined && (<><dt className="text-quiet">Output</dt><dd className="text-quiet">Not recorded (older line, or a connector call)</dd></>)}
+      </dl>
+    </details>
   );
 }
 
@@ -212,7 +235,7 @@ export function Activity() {
           [...days].map(([d, l]) => (
             <section key={d} className="mt-12">
               <h2 className="mb-5 text-[1.4rem]">{day(d)}</h2>
-              <Board lines={l} empty="" />
+              <Board lines={l} empty="" full />
             </section>
           ))
         ) : (
@@ -220,7 +243,7 @@ export function Activity() {
             <Board lines={[]} empty={state.log.length ? "Nothing matches. Choose Everyone, or untick Refused only." : "Empty so far. Ask an AI to take a screenshot and it shows up here."} />
           </div>
         )}
-        <p className="mt-10 max-w-[60ch] text-quiet">Shows the last 50. Typed text and file contents are left out, because they can be private.</p>
+        <p className="mt-10 max-w-[60ch] text-quiet">Shows the last 50. Open Details on a line to see the whole command, the files, why it was refused and the first part of what came back. Typed text and file contents you write are left out, because they can be private. The log stays on this PC.</p>
         <button type="button" className="btn mt-4" onClick={() => act({ action: "open-log" })}>
           Open the whole log
         </button>

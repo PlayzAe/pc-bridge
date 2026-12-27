@@ -46,8 +46,8 @@ const state: State = {
     { id: "used", ok: true, needed: true, title: "First use", text: "Used so far by: Claude, DeepSeek, ChatGPT, Mistral." },
   ],
   log: [
-    { time: at(720), ai: "Claude", tool: "FileSystem", detail: "list C:\\Users\\you\\Documents", ran: true },
-    { time: at(1190), ai: "DeepSeek", tool: "PowerShell", detail: "Remove-Item C:\\Users\\you\\Desktop\\old -Recurse", ran: false },
+    { time: at(720), ai: "Claude", tool: "FileSystem", detail: "list C:\\Users\\you\\Documents", full: "list C:\\Users\\you\\Documents", files: ["C:\\Users\\you\\Documents"], mode: "auto", ran: true, ok: true, output: "Directory: C:\\Users\\you\\Documents\n\n[DIR] GitHub\n[DIR] Projects\n[FILE] notes.txt (2 KB)\n[FILE] budget.xlsx (18 KB)" },
+    { time: at(1190), ai: "DeepSeek", tool: "PowerShell", detail: "Remove-Item C:\\Users\\you\\Desktop\\old -Recurse", full: "Remove-Item C:\\Users\\you\\Desktop\\old -Recurse", mode: "auto", ran: false, why: "You pressed No on the box on the PC." },
     { time: at(1200), ai: "DeepSeek", tool: "Screenshot", detail: "", ran: true },
     { time: at(70000), ai: "Claude", tool: "App", detail: "launch Spotify", ran: true },
     { time: at(70040), ai: "Claude", tool: "PowerShell", detail: "Get-Process | Sort-Object CPU -Descending | Select-Object -First 5", ran: true },

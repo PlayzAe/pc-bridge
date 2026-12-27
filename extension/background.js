@@ -291,6 +291,11 @@ chrome.storage.local.get("refresh").then(({ refresh }) => {
 });
 
 // ── messages from content.js / popup.js ─────────────────────────────────
+const helpers = new Map(); // id -> { tabId, windowId, task, parent, done, result }
+chrome.windows.onRemoved.addListener((windowId) => {
+  for (const h of helpers.values()) if (h.windowId === windowId && !h.done) { h.done = true; h.result = "(the helper window was closed before it finished)"; }
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
@@ -328,6 +333,41 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "set_mode":
         sendResponse(await send({ type: "set_mode", site: sender.tab ? new URL(sender.tab.url).hostname : "", mode: msg.mode }, 5000));
         break;
+      // Helpers: another AI site in its own window works on part of a job and reports back.
+      case "helper_open": {
+        const id = Math.random().toString(36).slice(2, 10);
+        try {
+          const w = await chrome.windows.create({ url: msg.url, focused: true, width: 1000, height: 820 }) // must be on screen: Chrome pauses covered windows;
+          const tabId = w.tabs && w.tabs[0] && w.tabs[0].id;
+          helpers.set(id, { tabId, windowId: w.id, task: msg.task, parent: sender.tab && sender.tab.id, done: false, result: "" });
+          sendResponse({ ok: true, id });
+        } catch (e) {
+          sendResponse({ ok: false, error: String((e && e.message) || e) });
+        }
+        break;
+      }
+      case "helper_whoami": {
+        const mine = [...helpers.entries()].find(([, h]) => sender.tab && h.tabId === sender.tab.id && !h.done);
+        sendResponse(mine ? { ok: true, id: mine[0], task: mine[1].task } : { ok: false });
+        break;
+      }
+      case "helper_done": {
+        const h = helpers.get(msg.id);
+        if (h && sender.tab && h.tabId === sender.tab.id) {
+          h.done = true;
+          h.result = String(msg.result || "").slice(0, 20000);
+          setTimeout(() => chrome.windows.remove(h.windowId).catch(() => {}), 3000); // free the memory
+        }
+        sendResponse({ ok: !!h });
+        break;
+      }
+      case "helper_poll": {
+        const h = helpers.get(msg.id);
+        if (!h) { sendResponse({ ok: false, error: "unknown helper" }); break; }
+        if (msg.cancel && !h.done) { h.done = true; h.result = ""; chrome.windows.remove(h.windowId).catch(() => {}); }
+        sendResponse({ ok: true, done: h.done, result: h.result });
+        break;
+      }
       case "reconnect":
         reconnectDelay = RECONNECT_MIN;
         connect();

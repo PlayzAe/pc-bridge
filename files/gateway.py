@@ -528,21 +528,42 @@ class Log:
     def __init__(self, path):
         self.path = path
 
-    def add(self, name, tool, args, refused):
+    def add(self, name, tool, args, refused, mode=""):
+        """Writes one action and returns its id, so its result can be added later."""
         if self.path.exists() and self.path.stat().st_size > 2_000_000:
             os.replace(self.path, self.path.with_name("activity.old.log"))
-        line = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "ai": name, "tool": tool, "detail": detail(tool, args)[:400], "ran": not refused}
+        full = detail(tool, args)
+        files = [str(args[k]) for k in ("path", "destination", "source") if args.get(k)]
+        line = {"id": secrets.token_hex(4), "time": time.strftime("%Y-%m-%d %H:%M:%S"), "ai": name, "tool": tool,
+                "detail": full[:400], "full": full[:4000], "files": files, "mode": mode, "ran": not refused,
+                "why": refused[:500] if isinstance(refused, str) else ""}
+        self.write(line)
+        return line["id"]
+
+    def done(self, line_id, ok, text, pictures=0):
+        """What came back from an action: the first part of its output, and how many pictures."""
+        self.write({"of": line_id, "ok": ok, "output": (text or "")[:2000], "pictures": pictures})
+
+    def write(self, line):
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(line) + "\n")
 
     def tail(self):
         if not self.path.exists():
             return []
-        lines = []
-        for line in self.path.read_text("utf-8", "replace").splitlines()[-50:]:
+        lines, results = [], {}
+        for line in self.path.read_text("utf-8", "replace").splitlines()[-300:]:
             with contextlib.suppress(ValueError):  # a line cut off by a power cut
-                lines.append(json.loads(line))
-        return lines[::-1]
+                item = json.loads(line)
+                if "of" in item:
+                    results[item["of"]] = item
+                else:
+                    lines.append(item)
+        for item in lines:
+            if item.get("id") in results:
+                r = results[item["id"]]
+                item.update(output=r["output"], pictures=r["pictures"], ok=r["ok"])
+        return lines[-50:][::-1]
 
 
 def same_user(client_port, my_port):
@@ -599,11 +620,15 @@ class Bridge:
         self.rules = re.sub(r"\A---.*?\n---\s*", "", (HERE / "guardrails.md").read_text("utf-8"), flags=re.S)
 
     async def decide(self, ai, tool, args):
+        return (await self.decide_logged(ai, tool, args))[0]
+
+    async def decide_logged(self, ai, tool, args):
+        """The refusal (or None) and the log line's id, for adding the result to it."""
         refused = await self.guard.check(ai, self.names[ai], tool, args)
-        self.log.add(self.names[ai], tool, args, refused)
+        line_id = self.log.add(self.names[ai], tool, args, refused, self.guard.mode(ai))
         if not refused and tool in ("Screenshot", "Snapshot"):
             await wake_screen()
-        return refused
+        return refused, line_id
 
     # ---- AIs that connect over the internet ------------------------------------
 
@@ -765,14 +790,15 @@ class Bridge:
         tool, args = message["name"], message.get("arguments") or {}
         if asks_usage(tool, args) and self.guard.mode(ai) != "off":
             return {"ok": True, "text": await self.own_usage(ai), "images": []}
-        refused = await self.decide(ai, tool, args)
+        refused, line_id = await self.decide_logged(ai, tool, args)
         if refused:
             return {"ok": False, "error": refused}
         result = await self.inner("tools/call", {"name": tool, "arguments": args})
         text = "\n".join(c["text"] for c in result["content"] if c["type"] == "text")
+        images = [{"data": c["data"], "mimeType": c["mimeType"]} for c in result["content"] if c["type"] == "image"]
+        self.log.done(line_id, not result.get("isError"), text, len(images))
         if result.get("isError"):
             return {"ok": False, "error": text}
-        images = [{"data": c["data"], "mimeType": c["mimeType"]} for c in result["content"] if c["type"] == "image"]
         chars, pictures = self.sent.get(self.names[ai], (0, 0))
         self.sent[self.names[ai]] = (chars + len(text), pictures + len(images))
         return {"ok": True, "text": text, "images": images}

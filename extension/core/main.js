@@ -188,7 +188,8 @@
   // long after they returned. visibilitychange fires immediately on unhide, so we
   // race it against a slow stop-poll (the stop path is not latency-critical).
   async function waitVisible() {
-    if (!document.hidden || A.stop) return !A.stop;
+    // A helper window works in the background on purpose (another chat opened it for this).
+    if (!document.hidden || A.stop || A.helperId) return !A.stop;
     A.parked = true;
     try { ui.setStarting(); } catch {}
     try {
@@ -218,7 +219,7 @@
   // Studio for 5 minutes" into "No response from <site>, the loop has stopped"
   // and left the pending command showing a grey "not run".
   async function parkHidden() {
-    if (!document.hidden || A.stop) return 0;
+    if (!document.hidden || A.stop || A.helperId) return 0;
     const t0 = Date.now();
     await waitVisible();
     const parked = Date.now() - t0;
@@ -927,6 +928,58 @@
     return A.toolList;
   }
 
+  // ---- Helpers: hand part of a job to another free AI site, in its own window ----
+  const HELPER_DOC = "Helper: start another AI site in its own window to do one part of the job on this PC, then get its final answer back. Use it for parts that don't depend on each other (one per folder, a second opinion on a review). It can take minutes.\n    site:string (chatgpt|gemini|duck|qwen|kimi|meta|perplexity|arena|mistral), task:string (everything it needs to know, with full paths), minutes?:number (wait limit, default 10, max 30)";
+  function helperUrl(site) {
+    const want = String(site || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const list = typeof PCB_SITES !== "undefined" ? PCB_SITES : [];
+    const hit = list.find((s) => s.name.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(want) || s.host.replace(/[^a-z0-9]/g, "").includes(want));
+    return hit && hit.url;
+  }
+  async function runHelper(args) {
+    if (A.helperArmed) return "ERROR: a helper can't start helpers of its own. Do the work yourself.";
+    const url = helperUrl(args.site);
+    if (!url) return `ERROR: unknown site "${args.site}". Use one of: chatgpt, gemini, duck, qwen, kimi, meta, perplexity, arena, mistral.`;
+    const task = String(args.task || "").trim();
+    if (task.length < 10) return "ERROR: give the helper a full task, with paths and what to send back.";
+    const minutes = Math.min(30, Math.max(1, Number(args.minutes) || 10));
+    const open = await bg({ type: "helper_open", url, task });
+    if (!open || !open.ok) return "ERROR: could not open the helper window: " + ((open && open.error) || "no answer");
+    ui.toast(`Helper started on ${new URL(url).hostname}`);
+    const end = Date.now() + minutes * 60000;
+    while (Date.now() < end) {
+      await sleep(4000);
+      if (A.stop) { await bg({ type: "helper_poll", id: open.id, cancel: true }); return "(stopped by user)"; }
+      const r = await bg({ type: "helper_poll", id: open.id });
+      if (r && !r.ok) return "ERROR: the helper was lost (the extension restarted or its window closed). Do that part yourself or start it again.";
+      if (r && r.ok && r.done) return `Output of 'Helper' (${new URL(url).hostname}):\n${r.result || "(no answer)"}`;
+    }
+    await bg({ type: "helper_poll", id: open.id, cancel: true });
+    return `ERROR: the helper on ${new URL(url).hostname} did not finish in ${minutes} minutes, so its window was closed. Do that part yourself or try another site.`;
+  }
+  // This tab may be a helper that another chat opened: switch on, do the task, send the answer back.
+  async function helperStart() {
+    let me;
+    try { me = await bg({ type: "helper_whoami" }); } catch { return; }
+    if (!me || !me.ok) return;
+    A.helperId = me.id;
+    diag("helper.start", { id: me.id });
+    await sleep(4000); // let the site finish loading
+    turnOn();
+    const ready = await waitFor(() => A.started && !A.starting && !A.running, 180000);
+    if (!ready) { await bg({ type: "helper_done", id: me.id, result: "ERROR: the helper site could not start PC Bridge." }); return; }
+    A.helperArmed = true;
+    const base = await submitAndGetBase(
+      "You are a helper working for another AI on this same PC. Do this task with the PC commands, then give your final answer as plain text with no command in it. That answer is sent back to the other AI, so put everything it needs in it (what you found, what you changed, file paths).\n\nTASK:\n" + me.task);
+    agentLoop(base);
+  }
+  function helperFinish(text) {
+    if (!A.helperArmed || !A.helperId) return;
+    const id = A.helperId;
+    A.helperId = null;
+    bg({ type: "helper_done", id, result: text || "" });
+  }
+
   async function runTool(call) {
     const name = call.tool;
     const args = call.arguments || {};
@@ -1001,8 +1054,9 @@
         const paramLines = [compact.length ? `    ${compact.join(", ")}` : "", ...detailed].filter(Boolean).join("\n");
         return `${t.name}: ${(t.description || "").split("\n")[0]}${paramLines ? "\n" + paramLines : ""}`;
       });
-      return `Output of '${name}':\n${requested} commands (${scoped.length}):\n\n${lines.join("\n\n")}`;
+      return `Output of '${name}':\n${requested} commands (${scoped.length + 1}):\n\n${lines.join("\n\n")}\n\n${HELPER_DOC}`;
     }
+    if (bareName === "Helper") return await runHelper(args);
     if (A.toolNames.size && !A.toolNames.has(name)) {
       return ZS.FEEDBACK.unknownTool(name, [...A.toolNames]);
     }
@@ -1285,7 +1339,7 @@
           base = await submitAndGetBase(ZS.FEEDBACK.parseError(res.reason, failName));
           continue;
         }
-        if (res.kind === "text") break; // final answer
+        if (res.kind === "text") { helperFinish(res.text || ""); break; } // final answer
 
         if (res.kind === "tool") {
           const calls = res.calls;
@@ -4005,6 +4059,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSweep(); });
 
   syncSessionState();
+  setTimeout(helperStart, 1500);
 
   // User-send interception: the provider wires the site's composer events to
   // these callbacks.

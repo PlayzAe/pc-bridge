@@ -184,6 +184,12 @@ const ZSProvider = (() => {
     const walk = (n) => {
       if (n.nodeType === 3) t += n.nodeValue;
       if (n.nodeType !== 1 || n.matches(skip)) return;
+      if (n.classList.contains("katex")) {
+        // The site's markdown turned "$...$" in PowerShell into math. Put the dollars back.
+        const tex = n.querySelector('annotation[encoding="application/x-tex"]');
+        t += tex ? "$" + tex.textContent + "$" : n.textContent;
+        return;
+      }
       if (n.tagName === "BR") t += "\n";
       for (const c of n.childNodes) walk(c);
       if (/^(P|DIV|LI|PRE|H\d|TR)$/.test(n.tagName) && !t.endsWith("\n")) t += "\n";

@@ -9,7 +9,7 @@ const state: State = {
   address: "https://my-pc.example.ts.net/mcp",
   online: true,
   test: false,
-  version: "1.3.1",
+  version: "1.3.0",
   update: { version: "1.4.0", url: "https://github.com/PlayzAe/pc-bridge/releases/latest" },
   startup: true,
   task: false,

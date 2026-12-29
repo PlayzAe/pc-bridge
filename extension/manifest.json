@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAon8LCTsvC6yL7axqGjOe3rSK86rIK3OHHx8BtaMLP4UGChP5SwdcqGWc3FwkY48N5GMHAqVpYjcptYirQS97S0vq9xuYhrfNfdNVqPndPJVn09lq48ApOx9aYDEMLSpaXjynK2CXUWUAxzs1dF/19aY9wSDrddVutLwnkpBqiQ4mFMAIROTmRb90K20vLkfG4IcddIXwmJAlvXidlkDWGdxF7NGLoqxPvoqBas+fIUlBYRFxRCrq9kkPJYQB8JGCJCTQCQ5APKEVMUjB4ogcx6LVXzIVvqUskaqXW4+8uSHkLCFTU3Pec/Xv0GGtF4h3IlcYfV7X3wPltxXJ6Nje5wIDAQAB",
   "name": "PC Bridge for AI websites",
-  "version": "1.3.1",
+  "version": "1.3.0",
   "description": "Lets AI websites such as ChatGPT, DeepSeek and Grok use your Windows PC, with your approval. Based on ZeroScript.",
   "permissions": [
     "storage"

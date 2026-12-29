@@ -64,6 +64,11 @@ export default function App() {
       <MotionConfig reducedMotion={look.animate ? "never" : "always"} transition={{ type: "spring", stiffness: 260, damping: 28 }}>
         <LayoutGroup>
           <div style={entry ? paint(id) : undefined} className="max-sm:pb-24">
+            {state.update && (
+              <a href={state.update.url} target="_blank" rel="noreferrer" className="block bg-sign px-6 py-2.5 text-center text-sm font-semibold text-on-sign hover:underline">
+                Update ready: v{state.update.version} (you have v{state.version}). Get it on GitHub, then re-run install.bat.
+              </a>
+            )}
             <Nav current={id ? "ais" : route === "extension" ? "setup" : route} tinted={Boolean(entry)} dark={look.theme === "dark" || (look.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)} setDark={(d) => setLook({ theme: d ? "dark" : "light" })} />
             {problem && (
               <p role="alert" className="bg-bad px-6 py-3 text-center font-bold text-bg">

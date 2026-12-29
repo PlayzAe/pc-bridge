@@ -13,6 +13,8 @@ export type State = {
   address: string;
   online: boolean;
   test: boolean;
+  version: string;
+  update: { version: string; url: string } | null;
   browser: string; // the one AIs open in; "" if Windows doesn't say
   browsers: string[]; // installed here, and able to run the extension
   startup: boolean;

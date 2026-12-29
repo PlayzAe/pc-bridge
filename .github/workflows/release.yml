@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: The tag matches VERSION
+        run: |
+          v=$(tr -d ' \t\r\n' < VERSION)
+          test "${GITHUB_REF_NAME#v}" = "$v" || { echo "tag ${GITHUB_REF_NAME} does not match VERSION ($v). Bump VERSION and re-tag."; exit 1; }
+
       - name: Build the ZIP from the tagged code
         run: |
           name="pc-bridge-${GITHUB_REF_NAME}"

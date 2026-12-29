@@ -33,6 +33,13 @@ jobs:
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
 
+      - name: Version numbers agree
+        run: |
+          v=$(tr -d ' \t\r\n' < VERSION)
+          m=$(grep -oE '"version"[^"]*"[0-9.]+"' extension/manifest.json | grep -oE '[0-9.]+' | head -1)
+          test "$v" = "$m" || { echo "VERSION ($v) != extension/manifest.json ($m)"; exit 1; }
+          echo "version $v"
+
       - name: Every extension script parses
         run: find extension -name '*.js' -print0 | xargs -0 -n1 node --check
 

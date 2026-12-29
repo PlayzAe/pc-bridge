@@ -22,6 +22,12 @@ function render(s) {
   $("title").textContent = ok ? "Connected to this PC" : "The bridge is not running";
   $("tools").textContent = ok ? "Turn the switch on above the message box" : "Open start.bat, then try again";
   $("reconnect").hidden = ok;
+  const u = s.update;
+  $("update").hidden = !u;
+  if (u) {
+    $("update").textContent = `Update ready: v${u.version}. Get it on GitHub.`;
+    $("update").href = u.url;
+  }
   for (const tag of document.querySelectorAll("small")) {
     const mode = (s.modes || {})[tag.dataset.host];
     tag.hidden = !mode;

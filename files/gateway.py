@@ -39,6 +39,14 @@ from starlette.websockets import WebSocketDisconnect
 import usage
 
 HERE = Path(__file__).resolve().parent
+REPO = "PlayzAe/pc-bridge"
+APP_VERSION = (HERE / "VERSION").read_text("utf-8").strip() if (HERE / "VERSION").exists() else "0.0.0"
+
+
+def _semver(v):
+    """A version string as (major, minor, patch) for comparing. Missing parts are 0."""
+    n = [int(x) for x in re.findall(r"\d+", v or "")][:3]
+    return tuple(n + [0] * (3 - len(n)))
 
 # Comes from "key" in extension/manifest.json, so it is the same on every PC.
 EXTENSION_ORIGIN = "chrome-extension://daahbnnlpikgjdmefhjehmagaebnkpkp"
@@ -682,6 +690,8 @@ class Bridge:
         self.log = Log(root / "activity.log")
         self.inner_url, self.inner_key, self.public_url = inner_url, inner_key, public_url
         self.http = httpx.AsyncClient(timeout=httpx.Timeout(600, connect=10))
+        self._update = None       # {version, url} when a newer release is out, else None
+        self._update_at = -1e12   # when the GitHub check last ran (monotonic)
         self.page_token = page_token(root / "config" / "page-token.txt")
         self.online = public_url.startswith("https:")
         self.test = (root / "config" / "test").exists()  # made by try-it.bat, shares nothing with a real install
@@ -794,7 +804,7 @@ class Bridge:
         async def send_tools(kind, rid=None):
             tools = [{**t, "server": "pc"} for t in (await self.inner("tools/list", {}))["tools"]]
             servers = [{"id": "pc", "alive": True, "tools": len(tools)}]
-            await send({"type": kind, "id": rid, "mcp_alive": True, "tools": tools, "servers": servers, "rules": self.rules})
+            await send({"type": kind, "id": rid, "mcp_alive": True, "tools": tools, "servers": servers, "rules": self.rules, "version": APP_VERSION, "update": self.update_available()})
 
         async def handle(message):
             rid = message.get("id")
@@ -897,6 +907,27 @@ class Bridge:
         policy = "default-src 'self' 'unsafe-inline'; font-src data:; img-src data:; frame-ancestors 'none'"
         return FileResponse(HERE / "dashboard.html", headers={"Content-Security-Policy": policy, "Referrer-Policy": "no-referrer"})
 
+    def update_available(self):
+        """The cached "newer release is out" info, and a background refresh every 6 hours.
+        GitHub sees only an anonymous request from this PC: no name, no key, no user data."""
+        if time.monotonic() - self._update_at >= 6 * 3600:
+            self._update_at = time.monotonic()
+            with contextlib.suppress(RuntimeError):  # only when a loop is running
+                asyncio.get_running_loop().create_task(self._refresh_update())
+        return self._update
+
+    async def _refresh_update(self):
+        try:
+            r = await self.http.get(
+                f"https://api.github.com/repos/{REPO}/releases/latest",
+                headers={"accept": "application/vnd.github+json", "user-agent": "pc-bridge-update-check"}, timeout=8)
+            if r.status_code == 200:
+                tag = (r.json().get("tag_name") or "").lstrip("v")
+                newer = _semver(tag) > _semver(APP_VERSION)
+                self._update = {"version": tag, "url": f"https://github.com/{REPO}/releases/latest"} if newer else None
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            pass  # offline, rate-limited or odd response: just try again next time
+
     async def api(self, request):
         # The token is in config/, which only this Windows account can read. It keeps out other accounts and websites.
         if not hmac.compare_digest(request.headers.get("x-bridge-token", "").encode(), self.page_token.encode()):
@@ -908,7 +939,7 @@ class Bridge:
             for sites_open in self.open.values():
                 for k, on in sites_open.items():
                     live[k] = live.get(k, False) or on
-            return JSONResponse({"live": live, "address": self.public_url, "online": self.online, "test": self.test, "settings": self.settings.values, "browser": self.settings.values["browser"] or default_browser(), "browsers": sorted(installed_browsers()), "folder": str(self.root / "extension"), "task": self.login_task, "startup": self.login_task or STARTUP.exists(), "ais": ais, "catalog": self.catalog, "sites": sites, "setup": await self.setup(), "log": self.log.tail()})
+            return JSONResponse({"live": live, "address": self.public_url, "online": self.online, "test": self.test, "settings": self.settings.values, "browser": self.settings.values["browser"] or default_browser(), "browsers": sorted(installed_browsers()), "folder": str(self.root / "extension"), "task": self.login_task, "startup": self.login_task or STARTUP.exists(), "ais": ais, "catalog": self.catalog, "sites": sites, "setup": await self.setup(), "log": self.log.tail(), "version": APP_VERSION, "update": self.update_available()})
         data = await request.json()
         ai, action = data.get("id"), data.get("action")
         if action == "check":

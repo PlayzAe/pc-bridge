@@ -40,6 +40,8 @@ let toolsCache = [];
 let mcpAlive = false;
 let serversCache = [];
 let rules = ""; // the guardrails, sent by the bridge
+let update = null; // {version, url} when a newer release is out
+let appVersion = ""; // the bridge's version
 
 function log(...a) {
   console.log("[zs-bg]", ...a);
@@ -183,6 +185,8 @@ async function send(obj, timeout = REQUEST_TIMEOUT_DEFAULT) {
 
 function handleBridgeMessage(msg) {
   if (typeof msg.rules === "string") rules = msg.rules;
+  if ("update" in msg) update = msg.update;
+  if (typeof msg.version === "string") appVersion = msg.version;
   if (msg.type === "connected") {
     mcpAlive = !!msg.mcp_alive;
     if (Array.isArray(msg.tools)) toolsCache = msg.tools;
@@ -237,7 +241,7 @@ function failAllPending(reason) {
 // ── status push to any open DeepSeek tab + popup ─────────────────────────
 let modes = {}; // site -> what the dashboard lets it do
 function statusObj() {
-  return { type: "zs-status", connected, mcpAlive, rules, modes, tools: toolsCache.length, servers: serversCache };
+  return { type: "zs-status", connected, mcpAlive, rules, modes, tools: toolsCache.length, servers: serversCache, update, version: appVersion };
 }
 
 function broadcastStatus() {

@@ -34,5 +34,6 @@ check("a garbled saved key is replaced", g.page_token(key) not in ("", "not a ke
 # A folder it can't write to still gives a working key for this run.
 check("an unwritable place still gives a key", len(g.page_token(root / "missing" / "x.txt")) >= 40)
 
+check("version compare", g._semver("1.3.10") > g._semver("1.3.2") and g._semver("v2.0") > g._semver("1.9.9") and not g._semver("1.3.1") > g._semver("1.3.1"))
 print("FAILED", fails) if fails else print("ALL UNIT TESTS PASSED")
 sys.exit(1 if fails else 0)

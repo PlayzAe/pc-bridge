@@ -9,6 +9,8 @@ const state: State = {
   address: "https://my-pc.example.ts.net/mcp",
   online: true,
   test: false,
+  version: "1.3.1",
+  update: { version: "1.4.0", url: "https://github.com/PlayzAe/pc-bridge/releases/latest" },
   startup: true,
   task: false,
   folder: "C:\\Users\\you\\Documents\\PCBridge\\extension",

@@ -1625,7 +1625,7 @@
       siteName: P.displayName,
       customPrompt: ui.getCustomPrompt(),
       providerNotes: P.promptExtra || "",
-      rules: A.rules,
+      rules: (A.rules || "") + (bridgeMode === "bypass" ? "\n\nYou are in Bypass now." : ""),
     });
   }
 

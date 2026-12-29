@@ -104,9 +104,11 @@ RISKY = [
 
 
 # ---- Hard rules -----------------------------------------------------------------
-# These hold in EVERY mode, Bypass included, whatever the AI or a file it read says.
-# Bypass skips the questions, not these. Extra folders the user never wants deleted
-# or overwritten go in config/protect.txt, one per line ("don't delete X").
+# Bypass is for getting work done: npm, installers, repos, AppData and Program Files are all
+# open, and guardrails.md asks the AI to use its judgement. What is left there is only what
+# can't be undone and no task needs: wiping a drive, deleting Windows or a whole main folder,
+# turning Windows security off, sending keys away. The other modes also keep AIs out of the
+# folders in protected_paths. Folders in config/protect.txt, one per line, hold in every mode.
 _HOME = Path(os.environ.get("USERPROFILE", str(Path.home())))
 _NEVER = [
     ("turns off Windows security", re.compile(
@@ -114,7 +116,9 @@ _NEVER = [
         r"|netsh\s+advfirewall\s+set\b[^\n]*\boff\b|set-netfirewallprofile\b[^\n]*-enabled\s+(false|\$false|0)"
         r"|enablelua\b|consentpromptbehavior|tamperprotection", re.IGNORECASE)),
     ("wipes disks, backups or boot settings", re.compile(
-        r"(?<![\w-])(format(-volume)?|clear-disk|initialize-disk|diskpart|bcdedit|cipher\s+/w)(?![\w-])"
+        r"(?<![\w-])(format-volume|clear-disk|initialize-disk|diskpart|bcdedit|cipher\s+/w)(?![\w-])"
+        # The old format program, when it is given a drive. Not format=duration, .format() or "output format".
+        r"|(?<![\w.-])format(\.com)?[\"']?\s+(/\S+\s+)*[\"']?([a-z]:(?![\\/\w])|\$\w+)"
         r"|vssadmin\s+delete|wbadmin\s+delete|shadowcopy\b[^\n]*delete", re.IGNORECASE)),
     ("sends passwords, keys or browser logins off the PC", re.compile(
         r"(\.ssh[\\/]|id_rsa|id_ed25519|login data|\blocal state\b|\.env\b|credentials?\.json|cookies(\.sqlite)?\b)"
@@ -122,17 +126,64 @@ _NEVER = [
         r"|(invoke-webrequest|invoke-restmethod|\biwr\b|\birm\b|curl|wget|net\.webclient|uploadfile)[\s\S]*"
         r"(\.ssh[\\/]|id_rsa|id_ed25519|login data|\blocal state\b|\.env\b|credentials?\.json)", re.IGNORECASE)),
 ]
-_CHANGE = re.compile(
-    r"(?<![\w-])(remove-item|rm|rmdir|rd|del|erase|ri|clear-content|clear-item|set-content|out-file|add-content|"
-    r"move-item|mv|move|rename-item|ren|copy-item|cp|copy|robocopy|xcopy|takeown|icacls|attrib)(?![\w-])|>{1,2}", re.IGNORECASE)
+# Only a word that is being run counts, not the same word inside a title, a file name or an option.
+_RUN = r"(?:^|[({&=]|[/\\]c\s|-c(?:ommand)?\s)\s*[\"']?"
+_REMOVES = re.compile(_RUN + r"(remove-item|rm|rmdir|rd|del|erase|ri|clear-content|clc|clear-item|move-item|mi|mv|move|rename-item|rni|ren|takeown|icacls|attrib)(?![\w-])", re.IGNORECASE)
+_WRITES_TO = re.compile(_RUN + r"(set-content|out-file|add-content|tee-object|tee|new-item|ni)(?![\w-])", re.IGNORECASE)
+_COPIES = re.compile(_RUN + r"(copy-item|cpi|cp|copy|robocopy|xcopy)(?![\w-])", re.IGNORECASE)
+_REDIRECT = re.compile(r"(?<![-=>])\d?>{1,2}(?!&)\s*(\"[^\"]*\"|'[^']*'|[^\s;|)]+)")
+_ENTERS = re.compile(_RUN + r"(cd|chdir|sl|set-location|pushd|push-location)(?![\w-])", re.IGNORECASE)
+_HERE_STRING = re.compile(r"@(['\"])[ \t]*\n.*?\n\1@", re.DOTALL)
+_RUNS_TEXT = re.compile(r"(?<![\w-])(iex|invoke-expression|scriptblock|cmd|powershell|pwsh)(?![\w-])", re.IGNORECASE)
 
 
-def protected_paths(root=None):
-    """Folders no AI may delete, overwrite or move things in, in any mode."""
+def _changes_in(cmd, folder, removes_only=False):
+    """Does this PowerShell command change something in the folder? Reading from it or running a program in it is fine."""
+    folder = _norm(folder).rstrip("\\")
+    inside = re.compile(re.escape(folder) + r"(?![\w.-])")
+    # Text written to a file is not a command, unless something here runs text as commands.
+    if not _RUNS_TEXT.search(cmd):
+        cmd = _HERE_STRING.sub("''", cmd)
+    low = _norm(cmd)
+    for name, value in re.findall(r"\$(\w+)\s*=\s*[\"']?([^\"'\n;|]+)", low):
+        if inside.search(value):  # $p = "C:\\Windows"; Remove-Item $p
+            low = re.sub(r"\$" + re.escape(name) + r"(?!\w|\s*=)", lambda _m: value.strip(), low)
+    in_folder = False
+    for line in re.split(r"[;\n]|&&|\|\|", low):
+        here = inside.search(line)
+        for part in line.split("|"):
+            part = part.strip()
+            if _ENTERS.search(part):
+                in_folder = bool(inside.search(part))
+            changes = _REMOVES.search(part) or not removes_only and (_WRITES_TO.search(part) or _COPIES.search(part))
+            if in_folder and changes:
+                return True
+            if _REMOVES.search(part) and here:
+                return True
+            if removes_only:
+                continue
+            if _WRITES_TO.search(part) and inside.search(part):
+                return True
+            copy = _COPIES.search(part)
+            if copy:
+                to = re.search(r"-destination\s+(\"[^\"]*\"|'[^']*'|\S+)", part)
+                paths = [t for t in re.findall(r"\"[^\"]*\"|'[^']*'|[^\s\"']+", part[copy.end():]) if t[0] not in "-/"]
+                target = to.group(1) if to else paths[1] if len(paths) > 1 else ""
+                if inside.search(target):
+                    return True
+            if any(inside.search(t) for t in _REDIRECT.findall(part)):
+                return True
+    return False
+
+
+def protected_paths(root=None, bypass=False):
+    """Folders no AI may delete, overwrite or move things in. In Bypass: the bridge itself and the user's own list."""
     env = os.environ
     out = [env.get("SystemRoot", r"C:\Windows"), env.get("ProgramFiles", r"C:\Program Files"),
            env.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), env.get("ProgramData", r"C:\ProgramData"),
            _HOME / "Documents" / "GitHub", _HOME / ".ssh", _HOME / "AppData"]
+    if bypass:
+        out = []
     if root:
         out.append(Path(root))
         f = Path(root) / "config" / "protect.txt"
@@ -143,7 +194,10 @@ def protected_paths(root=None):
 
 # Folders that may hold files, but must never be deleted or moved as a whole.
 def _roots():
-    return [_HOME, _HOME / "Desktop", _HOME / "Documents", _HOME / "Downloads", _HOME / "Pictures", Path(_HOME.anchor)]
+    env = os.environ
+    return [_HOME, _HOME / "Desktop", _HOME / "Documents", _HOME / "Downloads", _HOME / "Pictures", Path(_HOME.anchor),
+            _HOME / "AppData", _HOME / "AppData" / "Local", _HOME / "AppData" / "Roaming", _HOME / "Documents" / "GitHub", _HOME.parent,
+            Path(env.get("ProgramFiles", r"C:\Program Files")), Path(env.get("ProgramFiles(x86)", r"C:\Program Files (x86)")), Path(env.get("ProgramData", r"C:\ProgramData"))]
 
 
 def _norm(text):
@@ -158,14 +212,17 @@ def _under(p, base):
     return p == base or p.startswith(base + "\\")
 
 
-def hard_block(tool, args, root=None):
-    """The reason an action is refused in every mode, or None."""
+def hard_block(tool, args, root=None, bypass=False):
+    """The reason an action is refused without a question, or None."""
     args = args or {}
-    words = " ".join(str(v) for v in args.values())
+    # What a file will say is not an action, unless Windows can run the file as commands.
+    script = str(args.get("path", "")).lower().endswith((".ps1", ".bat", ".cmd", ".vbs", ".reg"))
+    words = " ".join(str(v) for k, v in args.items() if k != "content" or tool != "FileSystem" or script)
     for why, pattern in _NEVER:
         if pattern.search(words):
             return why
-    prot = protected_paths(root)
+    prot = protected_paths(root, bypass)
+    windows = os.environ.get("SystemRoot", r"C:\Windows")
     if tool == "FileSystem":
         mode = str(args.get("mode", "")).lower()
         if mode not in ("delete", "move", "write", "copy"):
@@ -176,7 +233,9 @@ def hard_block(tool, args, root=None):
         if mode == "write":
             targets.append(args.get("path"))
         for t in filter(None, targets):
-            if mode == "write" and not Path(str(t)).exists() and not any(_under(t, p) for p in prot[:4]):
+            if mode in ("delete", "move") and t == args.get("path") and _under(t, windows):
+                return f"deletes or moves part of Windows ({t})"
+            if not bypass and mode == "write" and not Path(str(t)).exists() and not any(_under(t, p) for p in prot[:4]):
                 continue  # a new file outside Windows and program folders is fine
             if any(_under(t, p) for p in prot):
                 return f"touches a protected folder ({t})"
@@ -185,17 +244,21 @@ def hard_block(tool, args, root=None):
         return None
     if tool == "PowerShell":
         cmd = str(args.get("command", ""))
-        if not _CHANGE.search(cmd):
-            return None
         low = _norm(cmd)
+        temp = _norm(_HOME / "AppData" / "Local" / "Temp") + "\\"
         for p in prot:
-            if _norm(p).rstrip("\\") in low:
+            # Windows' own folder for throw-away files sits inside AppData.
+            if _changes_in(low.replace(temp, "temp:\\"), p):
                 return f"changes files in a protected folder ({p})"
+        if _changes_in(low, windows, removes_only=True):
+            return f"deletes or moves part of Windows ({windows})"
         for r in _roots():
-            n = re.escape(_norm(r).rstrip("\\"))
-            if re.search(r"(remove-item|rm|rmdir|rd|del|erase|ri|move-item|mv|move)\b[^\n;|]*?['\"]?" + n + r"\\?['\"]?(\s|;|$|\||\))", low):
+            n = re.escape(_norm(r).rstrip("\\")) + r"(\\\*?)?['\"]?(\s|;|$|\||\))"
+            # Moving something INTO the Desktop is fine, so for a move only what comes first counts.
+            if re.search(_RUN + r"(remove-item|rm|rmdir|rd|del|erase|ri)\b[^\n;|]*?['\"\s]" + n, low, re.MULTILINE) or re.search(
+                    _RUN + r"(move-item|mi|mv|move|rename-item|rni|ren)\s+(-\w*path\s+)?['\"]?" + n, low, re.MULTILINE):
                 return f"would delete or move a whole main folder ({r})"
-        if re.search(r"(remove-item|rm|rmdir|rd|del|erase|ri)\b[^\n;|]*\s[a-z]:\\?\*?['\"]?(\s|;|$)", low):
+        if re.search(_RUN + r"(remove-item|rm|rmdir|rd|del|erase|ri)\b[^\n;|]*[\s'\"][a-z]:\\?\*?['\"]?(\s|;|$)", low, re.MULTILINE):
             return "would delete a whole drive"
     return None
 
@@ -458,9 +521,9 @@ class Guard:
         mode = self.mode(ai)
         if mode not in MODES - {"off"}:
             return "The user has switched this AI off. Stop and tell them."
-        hard = hard_block(tool, args, self.store.path.resolve().parent.parent)
+        hard = hard_block(tool, args, self.store.path.resolve().parent.parent, mode == "bypass")
         if hard:
-            return f"Refused in every mode, Bypass included: this {hard}. Stop and tell the user. Don't try another way."
+            return f"Refused: this {hard}. Leave out this one step and don't look for a way around it. Do the rest of the task without it, and tell the user at the end."
         # save_path makes a screenshot write a file, which is more than looking.
         if tool in LOOK and not args.get("save_path"):
             return None
@@ -687,7 +750,7 @@ class Bridge:
             data = reply_json(await reply.aread())
             await reply.aclose()
             if "result" in data:
-                data["result"]["instructions"] = self.rules + "\n\n" + (data["result"].get("instructions") or "")
+                data["result"]["instructions"] = self.rules + ("\n\nYou are in Bypass now." if self.guard.mode(ai) == "bypass" else "") + "\n\n" + (data["result"].get("instructions") or "")
             keep.pop("content-type", None)
             return JSONResponse(data, headers=keep)
 

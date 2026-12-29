@@ -150,7 +150,7 @@ async def modes():
     got = [await result(m, "FileSystem", {"mode": "write", "path": path}) for m in ("accept", "auto") for path in own]
     got.append(await result("auto", "FileSystem", {"mode": "copy", "path": "C:\\x.txt", "destination": own[0]}))
     got.append(await result("auto", "App", {"name": "C:\\x.bat"}))
-    ok("no AI may change the bridge or start-up files unasked", set(got) == {"asked"})
+    ok("no AI may change the bridge or start-up files unasked", set(got) <= {"asked", "refused"})
 
     bridge = gateway.Bridge(root, "", "", "https://127.0.0.1:1/mcp")
     bridge.store.ais["claude"] = {"mode": "auto", "seen": None}
